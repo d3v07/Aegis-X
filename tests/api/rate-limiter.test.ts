@@ -1,4 +1,13 @@
 import request from 'supertest';
+
+// Mock Prisma
+jest.mock('../../src/db/client', () => ({
+  prisma: {
+    user: { findUnique: jest.fn() },
+    feedback: { create: jest.fn() }
+  }
+}));
+
 import { app } from '../../src/api/index';
 
 describe('Token Bucket Rate Limiting', () => {

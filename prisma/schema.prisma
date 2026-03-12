@@ -20,6 +20,7 @@ model User {
   updatedAt DateTime @updatedAt
   
   auditLogs AuditLog[]
+  feedbacks Feedback[]
 }
 
 model Facility {
@@ -44,4 +45,16 @@ model AuditLog {
   
   facilityId  String?
   facility    Facility? @relation(fields: [facilityId], references: [id])
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  query     String
+  response  String
+  rating    Int      // 1 for upvote, -1 for downvote
+  comment   String?
+  createdAt DateTime @default(now())
+  
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
 }

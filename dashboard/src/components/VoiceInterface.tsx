@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { FeedbackControl } from './FeedbackControl';
 
 interface Message {
   role: 'user' | 'agent' | 'system';
   text: string;
+  queryContext?: string;
 }
 
 export const VoiceInterface: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isListening, setIsListening] = useState(false);
   const [status, setStatus] = useState('Idle');
+  const [lastQuery, setLastQuery] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -27,7 +30,7 @@ export const VoiceInterface: React.FC = () => {
 
   // Mock function to simulate receiving a transcript from the server
   const receiveTranscript = (text: string) => {
-    setMessages(prev => [...prev, { role: 'agent', text }]);
+    setMessages(prev => [...prev, { role: 'agent', text, queryContext: lastQuery }]);
   };
 
   return (
@@ -39,9 +42,14 @@ export const VoiceInterface: React.FC = () => {
       
       <div className="transcript-area" ref={scrollRef}>
         {messages.map((msg, i) => (
-          <div key={i} className={`message ${msg.role}`}>
-            <span className="role">{msg.role.toUpperCase()}:</span>
-            <span className="text">{msg.text}</span>
+          <div key={i} className={`message-container ${msg.role}`}>
+            <div className="message">
+              <span className="role">{msg.role.toUpperCase()}:</span>
+              <span className="text">{msg.text}</span>
+            </div>
+            {msg.role === 'agent' && (
+              <FeedbackControl query={msg.queryContext || 'unknown'} response={msg.text} />
+            )}
           </div>
         ))}
       </div>
@@ -49,7 +57,10 @@ export const VoiceInterface: React.FC = () => {
       <div className="controls">
         <button 
           className={`mic-button ${isListening ? 'recording' : ''}`}
-          onClick={toggleListening}
+          onClick={() => {
+            setLastQuery('What is the pressure?');
+            toggleListening();
+          }}
         >
           {isListening ? 'Stop Mic' : 'Start Mic'}
         </button>
@@ -96,9 +107,13 @@ export const VoiceInterface: React.FC = () => {
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 0.5rem;
+          gap: 1rem;
           font-family: monospace;
           font-size: 0.85rem;
+        }
+        .message-container {
+          display: flex;
+          flex-direction: column;
         }
         .message {
           display: flex;

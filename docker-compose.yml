@@ -17,20 +17,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+redis:
+  image: redis:7-alpine
+  container_name: aegis_redis
+  ports:
+    - "6380:6379"
+  volumes:
+    - redis_data:/data
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    timeout: 5s
+    retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: aegis_redis
-    ports:
-      - "6380:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+prometheus:
+  image: prom/prometheus:latest
+  container_name: aegis_prometheus
+  volumes:
+    - ./monitoring/prometheus:/etc/prometheus
+  ports:
+    - "9090:9090"
 
+grafana:
+  image: grafana/grafana:latest
+  container_name: aegis_grafana
+  environment:
+    - GF_SECURITY_ADMIN_PASSWORD=admin
+  ports:
+    - "3001:3000"
+  depends_on:
+    - prometheus
+
+volumes:
   # The actual Node API and Python Edge containers would be defined here
   # For local development during this sprint, we'll run them directly on the host,
   # but they can connect to these data stores via localhost.
