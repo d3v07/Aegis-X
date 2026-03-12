@@ -1,5 +1,11 @@
 import WebSocket, { Server } from 'ws';
 
+interface VoicePayload {
+  type: 'audio' | 'interrupt' | 'system';
+  data?: string;
+  reason?: string;
+}
+
 export class VoiceStreamer {
   private wss: Server | null = null;
   private port: number;
@@ -12,9 +18,12 @@ export class VoiceStreamer {
     this.wss = new Server({ port: this.port }, callback);
     
     this.wss.on('connection', (ws: WebSocket) => {
+      // In a real implementation, we'd initialize Deepgram/ElevenLabs streams here
+      console.log('Voice client connected');
+
       ws.on('message', (message: string) => {
         try {
-          const payload = JSON.parse(message.toString()) as { type: string; reason?: string; data?: string };
+          const payload = JSON.parse(message.toString()) as VoicePayload;
           this.handleMessage(ws, payload);
         } catch (error) {
           console.error('Invalid message format');
@@ -23,24 +32,44 @@ export class VoiceStreamer {
     });
   }
 
-  private handleMessage(ws: WebSocket, payload: { type: string; reason?: string; data?: string }) {
-    if (payload.type === 'audio') {
-      // In reality, this would stream to STT, then LLM, then TTS.
-      // Mocking transcription latency here.
-      setTimeout(() => {
+  private async handleMessage(ws: WebSocket, payload: VoicePayload) {
+    if (payload.type === 'audio' && payload.data) {
+      // 1. Send to STT (e.g. Deepgram)
+      const transcript = await this.streamToSTT(payload.data);
+      
+      if (transcript) {
         ws.send(JSON.stringify({ 
           type: 'transcript', 
-          text: 'Mocked transcription of audio chunk' 
+          text: transcript 
         }));
-      }, 50);
+
+        // 2. LLM Processing would happen here (omitted for brevity)
+        
+        // 3. TTS Synthesis (e.g. ElevenLabs)
+        await this.streamFromTTS(ws, "Copy that. Inspecting the valve now.");
+      }
     } else if (payload.type === 'interrupt') {
-      // Handle mid-sentence interruption from vision agent or user
       ws.send(JSON.stringify({
         type: 'system',
         status: 'interrupted',
         reason: payload.reason
       }));
     }
+  }
+
+  private async streamToSTT(_audioBase64: string): Promise<string> {
+    // Conceptually: deepgram.listen.live(...)
+    return "Mocked real-time transcript";
+  }
+
+  private async streamFromTTS(ws: WebSocket, text: string): Promise<void> {
+    // Conceptually: elevenlabs.generate({ stream: true, text })
+    // Send synthesized audio back to client
+    ws.send(JSON.stringify({
+      type: 'audio_response',
+      data: Buffer.from("mock_audio_data").toString('base64'),
+      text: text
+    }));
   }
 
   stop(callback?: () => void) {
