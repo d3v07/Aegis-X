@@ -1,30 +1,37 @@
 from ultralytics import YOLO
 import numpy as np
+import os
 
 class YOLODetector:
     def __init__(self, model_path='yolov8n.pt'):
         """
-        Initializes the YOLO detector with a given model path.
-        For industrial safety, we would use a custom trained model for PPE.
+        Initializes the YOLO detector. Loads TensorRT engine if available for lower latency.
         """
-        self.model = YOLO(model_path)
-        # Assuming class 0 is 'person' and class 1 is 'helmet'
-        # In a real-world scenario, we'd define this based on the model's metadata
+        engine_path = model_path.replace('.pt', '.engine')
+        if os.path.exists(engine_path):
+            self.model = YOLO(engine_path, task='detect')
+        else:
+            self.model = YOLO(model_path)
+            
         self.class_names = {0: 'person', 1: 'helmet'}
 
     def detect(self, frame: np.ndarray):
         """
-        Runs inference on a single frame and returns bounding box metadata.
+        Runs inference on a single frame using ByteTrack.
         """
-        results = self.model(frame)
+        results = self.model.track(frame, persist=True, tracker="bytetrack.yaml", verbose=False)
         detections = []
         for r in results:
             boxes = r.boxes
+            if boxes is None or len(boxes) == 0:
+                continue
             for i in range(len(boxes)):
+                track_id = int(boxes.id[i]) if boxes.id is not None else -1
                 detections.append({
                     'bbox': boxes.xyxy[i].tolist(),
                     'confidence': float(boxes.conf[i]),
                     'class_id': int(boxes.cls[i]),
+                    'track_id': track_id,
                     'name': self.class_names.get(int(boxes.cls[i]), 'unknown')
                 })
         return detections
@@ -32,6 +39,7 @@ class YOLODetector:
     def check_hazards(self, frame: np.ndarray):
         """
         Identifies safety hazards such as missing PPE (helmets).
+        Uses tracking IDs to maintain state (future extension).
         """
         detections = self.detect(frame)
         people = [d for d in detections if d['name'] == 'person']
@@ -39,9 +47,6 @@ class YOLODetector:
         
         hazards = []
         for person in people:
-            # Simple check: is there a helmet whose bounding box intersects with person's head region?
-            # For brevity, we'll implement a simple person-count vs helmet-count logic
-            # or check if any helmet exists in the frame.
             person_bbox = person['bbox']
             # Head region is roughly the top 20% of the person bbox
             head_region = [person_bbox[0], person_bbox[1], person_bbox[2], 
@@ -52,7 +57,8 @@ class YOLODetector:
                 hazards.append({
                     'type': 'Missing PPE: Helmet',
                     'severity': 'high',
-                    'location': person_bbox
+                    'location': person_bbox,
+                    'track_id': person['track_id']
                 })
         return hazards
 
