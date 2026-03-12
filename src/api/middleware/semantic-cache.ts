@@ -1,23 +1,35 @@
+import { Pinecone } from '@pinecone-database/pinecone';
+import { OpenAIEmbeddings } from "@langchain/openai";
+
 export class SemanticCache {
   private threshold: number;
-  // Mocking an in-memory vector database (e.g. Redis, Pinecone)
   private cache: Map<string, { vector: number[]; response: string }>;
+  private pinecone?: Pinecone;
+  private embeddings?: OpenAIEmbeddings;
 
   constructor(threshold: number = 0.85) {
     this.threshold = threshold;
     this.cache = new Map();
+    
+    if (process.env.PINECONE_API_KEY) {
+      this.pinecone = new Pinecone({ apiKey: process.env.PINECONE_API_KEY });
+      this.embeddings = new OpenAIEmbeddings({
+        openAIApiKey: process.env.OPENAI_API_KEY
+      });
+    }
   }
 
-  // Mock embedding function: converts text to a simple vector based on char codes
-  // In reality, this would call an embedding model like text-embedding-3-small
   private async embed(text: string): Promise<number[]> {
+    if (this.embeddings) {
+      return await this.embeddings.embedQuery(text);
+    }
+    
     const vector = new Array(256).fill(0);
     const normalized = text.toLowerCase();
     for (let i = 0; i < normalized.length; i++) {
       const charCode = normalized.charCodeAt(i) % 256;
       vector[charCode] += 1;
     }
-    // Normalize vector
     const magnitude = Math.sqrt(vector.reduce((sum, val) => sum + val * val, 0));
     return magnitude === 0 ? vector : vector.map(v => v / magnitude);
   }
@@ -31,6 +43,24 @@ export class SemanticCache {
   }
 
   async get(query: string): Promise<string | null> {
+    if (this.pinecone && process.env.PINECONE_INDEX) {
+      const queryVector = await this.embed(query);
+      const index = this.pinecone.Index(process.env.PINECONE_INDEX);
+      const results = await index.query({
+        vector: queryVector,
+        topK: 1,
+        includeMetadata: true
+      });
+      
+      if (results.matches && results.matches.length > 0) {
+        const bestMatch = results.matches[0];
+        if (bestMatch.score !== undefined && bestMatch.score >= this.threshold) {
+          return bestMatch.metadata?.response as string;
+        }
+      }
+      return null;
+    }
+
     const queryVector = await this.embed(query);
     let bestMatch: string | null = null;
     let highestSimilarity = 0;
@@ -51,8 +81,20 @@ export class SemanticCache {
   }
 
   async set(query: string, response: string): Promise<void> {
+    if (this.pinecone && process.env.PINECONE_INDEX) {
+      const vector = await this.embed(query);
+      const index = this.pinecone.Index(process.env.PINECONE_INDEX);
+      await index.upsert({
+        records: [{
+          id: Buffer.from(query).toString('base64'),
+          values: vector,
+          metadata: { query, response }
+        }]
+      });
+      return;
+    }
+
     const vector = await this.embed(query);
-    // Use query as ID for this mock implementation
     this.cache.set(query, { vector, response });
   }
 }
