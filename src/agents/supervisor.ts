@@ -1,6 +1,8 @@
 import { RetrievalAgent } from './retrieval';
 import { DiagnosticAgent, Diagnosis } from './diagnostic';
 import { SelfCritiqueAgent } from './self-critique';
+import { StateGraph, START, END } from "@langchain/langgraph";
+import { GraphState, State } from './graph';
 
 export interface PipelineResult {
   summary: string;
@@ -12,39 +14,55 @@ export class SupervisorAgent {
   private retrieval: RetrievalAgent;
   private diagnostic: DiagnosticAgent;
   private critique: SelfCritiqueAgent;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private app!: any;
 
   constructor(retrieval: RetrievalAgent, diagnostic: DiagnosticAgent, critique?: SelfCritiqueAgent) {
     this.retrieval = retrieval;
     this.diagnostic = diagnostic;
     this.critique = critique || new SelfCritiqueAgent();
+    
+    this.buildGraph();
+  }
+
+  private buildGraph() {
+    const workflow = new StateGraph(GraphState)
+      .addNode("retrieve", async (state) => {
+        const manualData = await this.retrieval.fetch(state.query);
+        return { manualData, steps: ["retrieval"] };
+      })
+      .addNode("diagnose", async (state) => {
+        const diagnosis = await this.diagnostic.analyze(state.manualData);
+        return { diagnosis, steps: ["diagnostic"] };
+      })
+      .addNode("critique", async (state) => {
+        const evaluation = await this.critique.evaluate(state.manualData, state.diagnosis);
+        return { evaluation, steps: ["self-critique"] };
+      })
+      .addNode("synthesize", async (state) => {
+        let summary = `Coordination complete. Analysis based on query: "${state.query}". Diagnosis: ${state.diagnosis.finding}`;
+        if (state.evaluation && !state.evaluation.approved) {
+           summary = `Safety override triggered. ${state.evaluation.feedback} Original diagnosis was: ${state.diagnosis.finding}`;
+        }
+        return { summary };
+      });
+
+    workflow.addEdge(START, "retrieve");
+    workflow.addEdge("retrieve", "diagnose");
+    workflow.addEdge("diagnose", "critique");
+    workflow.addEdge("critique", "synthesize");
+    workflow.addEdge("synthesize", END);
+
+    this.app = workflow.compile();
   }
 
   async process(query: string): Promise<PipelineResult> {
-    const steps: string[] = [];
+    const finalState = await this.app.invoke({ query }) as State;
     
-    // Step 1: Retrieval
-    steps.push('retrieval');
-    const manualData = await this.retrieval.fetch(query);
-    
-    // Step 2: Diagnostic
-    steps.push('diagnostic');
-    const diagnosis = await this.diagnostic.analyze(manualData);
-
-    // Step 3: Self-Critique
-    steps.push('self-critique');
-    const evaluation = await this.critique.evaluate(manualData, diagnosis);
-    
-    // Step 4: Synthesis (Supervisor's summary)
-    let summary = `Coordination complete. Analysis based on query: "${query}". Diagnosis: ${diagnosis.finding}`;
-    
-    if (!evaluation.approved) {
-       summary = `Safety override triggered. ${evaluation.feedback} Original diagnosis was: ${diagnosis.finding}`;
-    }
-
     return {
-      summary,
-      steps,
-      diagnosis
+      summary: finalState.summary,
+      steps: finalState.steps,
+      diagnosis: finalState.diagnosis
     };
   }
 }
