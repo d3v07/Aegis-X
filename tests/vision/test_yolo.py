@@ -23,9 +23,11 @@ def test_yolo_detector_inference():
         mock_boxes.xyxy = np.array([[10, 20, 100, 200]]) # x1, y1, x2, y2
         mock_boxes.conf = np.array([0.9])
         mock_boxes.cls = np.array([0]) # Assume 0 is 'person' or similar
+        mock_boxes.id = np.array([1]) # Track ID
         mock_boxes.__len__.return_value = 1
         mock_result.boxes = mock_boxes
-        mock_yolo.return_value.return_value = [mock_result]
+        # It's using .track() now
+        mock_yolo.return_value.track.return_value = [mock_result]
         
         detector = YOLODetector()
         frame = np.zeros((640, 640, 3), dtype=np.uint8)
@@ -35,6 +37,7 @@ def test_yolo_detector_inference():
         assert detections[0]['bbox'] == [10.0, 20.0, 100.0, 200.0]
         assert detections[0]['confidence'] == 0.9
         assert detections[0]['class_id'] == 0
+        assert detections[0]['track_id'] == 1
 
 def test_yolo_detector_hazard_check():
     # Placeholder for hazard detection logic (e.g., missing helmet)
@@ -46,9 +49,10 @@ def test_yolo_detector_hazard_check():
         mock_boxes.xyxy = np.array([[10, 20, 100, 200]])
         mock_boxes.conf = np.array([0.9])
         mock_boxes.cls = np.array([0])
+        mock_boxes.id = np.array([2])
         mock_boxes.__len__.return_value = 1
         mock_result.boxes = mock_boxes
-        mock_yolo.return_value.return_value = [mock_result]
+        mock_yolo.return_value.track.return_value = [mock_result]
         
         hazards = detector.check_hazards(np.zeros((640, 640, 3)))
         assert "Missing PPE" in hazards[0]['type']
