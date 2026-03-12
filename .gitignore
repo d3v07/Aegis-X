@@ -8,3 +8,4 @@ coverage
 .DS_Store
 *.pt
 /src/generated/prisma
+venv/

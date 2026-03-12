@@ -6,11 +6,12 @@ export class RetrievalAgent {
   private isConnected: boolean = false;
 
   async connect(): Promise<void> {
-    // Note: In a production edge deployment, this transport configuration
-    // would point to a specific local or remote MCP server process.
+    // In production, this would use the project's installed python executable
+    const pythonPath = process.env.NODE_ENV === 'production' ? 'python3' : './venv/bin/python3';
+    
     const transport = new StdioClientTransport({
-      command: 'echo', // Placeholder mock server command
-      args: ['{}']
+      command: pythonPath,
+      args: ['src/mcp_server/main.py']
     });
 
     this.mcpClient = new Client(
