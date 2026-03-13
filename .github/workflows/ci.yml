@@ -9,6 +9,10 @@ on:
 jobs:
   test-node:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "postgresql://johndoe:randompassword@localhost:5432/mydb?schema=public"
+      JWT_SECRET: "test_secret"
+      OPENAI_API_KEY: "test_key"
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js
@@ -17,6 +21,9 @@ jobs:
           node-version: '20'
           cache: 'npm'
       - run: npm install
+      - name: Install Dashboard Dependencies
+        run: cd dashboard && npm install
+      - run: npx prisma generate
       - run: npm run build
       - run: npm test
 
@@ -27,7 +34,11 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.12'
           cache: 'pip'
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-glx libglib2.0-0
       - run: pip install -r requirements.txt
       - run: pytest --cov=src/vision
