@@ -1,6 +1,7 @@
 import React from 'react';
 import { LiveStream } from '../components/LiveStream';
 import { VoiceInterface } from '../components/VoiceInterface';
+import { GraphVisualizer } from '../components/GraphVisualizer';
 
 export default function Dashboard() {
   return (
@@ -20,11 +21,32 @@ export default function Dashboard() {
           <h2>Voice Dispatcher</h2>
           <VoiceInterface />
         </section>
+
+        <section className="graph-section">
+          <h2>Knowledge Graph: Procedural Memory</h2>
+          <GraphVisualizer />
+        </section>
       </main>
       
       <footer className="footer">
         <p>&copy; 2026 Aegis-X Industrial Safety</p>
       </footer>
+
+      <style jsx>{`
+        .graph-section {
+          grid-column: span 2;
+          background: var(--panel-bg);
+          padding: 1.5rem;
+          border-radius: 8px;
+          border: 1px solid #333;
+          margin-top: 2rem;
+        }
+        @media (max-width: 1024px) {
+          .graph-section {
+            grid-column: span 1;
+          }
+        }
+      `}</style>
     </div>
   );
 }
