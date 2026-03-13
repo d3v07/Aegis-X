@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-x-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aegis-x-api
+  template:
+    metadata:
+      labels:
+        app: aegis-x-api
+    spec:
+      containers:
+      - name: api
+        image: aegis-x-api:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - secretRef:
+            name: aegis-x-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegis-x-api-service
+spec:
+  selector:
+    app: aegis-x-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer
