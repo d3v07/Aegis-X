@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-x-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aegis-x-agent
+  template:
+    metadata:
+      labels:
+        app: aegis-x-agent
+    spec:
+      containers:
+      - name: agent
+        image: aegis-x-agent:latest
+        envFrom:
+        - secretRef:
+            name: aegis-x-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aegis-x-agent-service
+spec:
+  selector:
+    app: aegis-x-agent
+  ports:
+    - protocol: TCP
+      port: 50051 # Example gRPC port
