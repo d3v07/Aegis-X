@@ -11,8 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: "postgresql://johndoe:randompassword@localhost:5432/mydb?schema=public"
-      JWT_SECRET: "test_secret"
-      OPENAI_API_KEY: "test_key"
+      # Removed OPENAI_API_KEY to force tests to use agent fallbacks
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js
@@ -39,6 +38,6 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-glx libglib2.0-0
+          sudo apt-get install -y libgl1 libglib2.0-0
       - run: pip install -r requirements.txt
       - run: pytest --cov=src/vision

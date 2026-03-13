@@ -13,11 +13,15 @@ jest.mock('../../src/db/client', () => ({
 }));
 
 describe('JWT Authentication Middleware', () => {
-  const secret = 'aegis_fallback_secret_for_dev';
+  const secret = 'test_secret_for_auth_tests';
   
   let mockRequest: Partial<AuthRequest>;
   let mockResponse: Partial<Response>;
   let nextFunction: NextFunction = jest.fn();
+
+  beforeAll(() => {
+    process.env.JWT_SECRET = secret;
+  });
 
   beforeEach(() => {
     mockRequest = {
