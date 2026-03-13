@@ -60,6 +60,16 @@ services:
     volumes:
       - neo4j_data:/data
 
+  ai_service:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    container_name: aegis_ai_service
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+
 volumes:
   postgres_data:
   redis_data:
