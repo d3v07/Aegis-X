@@ -2,6 +2,7 @@ import React from 'react';
 import { LiveStream } from '../components/LiveStream';
 import { VoiceInterface } from '../components/VoiceInterface';
 import { GraphVisualizer } from '../components/GraphVisualizer';
+import { NodeStatus } from '../components/NodeStatus';
 
 export default function Dashboard() {
   return (
@@ -22,6 +23,11 @@ export default function Dashboard() {
           <VoiceInterface />
         </section>
 
+        <section className="node-section">
+          <h2>Edge Node Management</h2>
+          <NodeStatus />
+        </section>
+
         <section className="graph-section">
           <h2>Knowledge Graph: Procedural Memory</h2>
           <GraphVisualizer />
@@ -33,18 +39,19 @@ export default function Dashboard() {
       </footer>
 
       <style jsx>{`
-        .graph-section {
-          grid-column: span 2;
+        .node-section {
           background: var(--panel-bg);
           padding: 1.5rem;
           border-radius: 8px;
           border: 1px solid #333;
           margin-top: 2rem;
         }
-        @media (max-width: 1024px) {
-          .graph-section {
-            grid-column: span 1;
-          }
+        .graph-section {
+          background: var(--panel-bg);
+          padding: 1.5rem;
+          border-radius: 8px;
+          border: 1px solid #333;
+          margin-top: 2rem;
         }
       `}</style>
     </div>

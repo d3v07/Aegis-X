@@ -4,6 +4,7 @@ import { rateLimiter } from './middleware/rate-limiter';
 import { policyMiddleware } from './middleware/policy';
 import { authenticateJWT, AuthRequest } from './middleware/auth';
 import { prisma } from '../db/client';
+import { nodeRouter } from './routes/nodes';
 
 const app = express();
 app.use(express.json());
@@ -15,6 +16,9 @@ const defaultRateLimit = rateLimiter(10, 10 / 60);
 app.get('/health', (req: Request, res: Response) => {
   res.status(200).json({ status: 'ok' });
 });
+
+// Register routes
+app.use('/api/nodes', nodeRouter);
 
 // A specific endpoint with a low rate limit for testing
 app.post('/api/chat/limited', rateLimiter(1, 0.1), async (req: Request, res: Response) => {
