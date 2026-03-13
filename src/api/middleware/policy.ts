@@ -1,9 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
 
 // Simple mock for Name Entity Recognition (NER) to redact PII
-const redactPII = (text: string): string => {
-  // In a real implementation, this would use a deterministic NER model.
-  // We'll mock it by redacting known test names.
+const redactPII = async (text: string): Promise<string> => {
+  try {
+    const response = await fetch('http://localhost:8000/redact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    
+    if (response.ok) {
+      const data = await response.json() as { redacted_text: string };
+      return data.redacted_text;
+    }
+  } catch (error) {
+    console.warn('AI Service unavailable for redaction, falling back to regex.');
+  }
+
+  // Fallback to simple regex if AI service is down
   const sensitiveNames = ['John Doe', 'Jane Smith'];
   let redactedText = text;
   sensitiveNames.forEach(name => {
@@ -23,7 +37,7 @@ const detectJailbreak = (text: string): boolean => {
   return adversarialPatterns.some(pattern => pattern.test(text));
 };
 
-export const policyMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export const policyMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   const userRole = req.headers['x-user-role'] as string || 'guest';
   const message = req.body.message || '';
 
@@ -40,7 +54,7 @@ export const policyMiddleware = (req: Request, res: Response, next: NextFunction
 
   // 2. PII Redaction
   if (message) {
-    req.body.message = redactPII(message);
+    req.body.message = await redactPII(message);
   }
 
   next();

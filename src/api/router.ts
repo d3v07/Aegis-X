@@ -1,8 +1,22 @@
+import { ChatOpenAI } from "@langchain/openai";
+import { PromptTemplate } from "@langchain/core/prompts";
 import { ChatRequest, ChatResponse, ModelProvider } from './models';
 
 export class APIRouter {
+  private classifier?: ChatOpenAI;
+
+  constructor() {
+    if (process.env.OPENAI_API_KEY) {
+      this.classifier = new ChatOpenAI({
+        modelName: "gpt-4o-mini",
+        temperature: 0,
+        openAIApiKey: process.env.OPENAI_API_KEY
+      });
+    }
+  }
+
   async route(request: ChatRequest): Promise<ChatResponse> {
-    const model = this.classifyIntent(request.message);
+    const model = await this.classifyIntent(request.message);
     
     // In a real implementation, this would call the actual LLM backends
     return {
@@ -11,7 +25,29 @@ export class APIRouter {
     };
   }
 
-  private classifyIntent(message: string): ModelProvider {
+  private async classifyIntent(message: string): Promise<ModelProvider> {
+    if (this.classifier) {
+      const prompt = PromptTemplate.fromTemplate(`
+        Classify the following user message for an industrial safety agent into two categories:
+        1. "complex": Requires deep reasoning, structural analysis, or diagnostic integration.
+        2. "simple": High-frequency status checks, visual heuristics (e.g. PPE detection), or basic FAQs.
+        
+        Message: "{message}"
+        
+        Return ONLY one word: "complex" or "simple".
+      `);
+
+      const chain = prompt.pipe(this.classifier);
+      try {
+        const result = await chain.invoke({ message });
+        const classification = (result.content as string).toLowerCase().trim();
+        return classification === 'complex' ? 'gpt-4o' : 'local-llama-3';
+      } catch (error) {
+        console.error("LLM router classification failed, using keyword fallback.");
+      }
+    }
+
+    // Keyword fallback
     const complexKeywords = ['analyze', 'structural', 'integrity', 'diagnostic', 'nuanced', 'reasoning'];
     const simpleKeywords = ['helmet', 'safety', 'wearing', 'detected', 'status'];
 
@@ -25,7 +61,6 @@ export class APIRouter {
       return 'local-llama-3';
     }
     
-    // Default to local model for high-frequency heuristic checks
     return 'local-llama-3';
   }
 }
