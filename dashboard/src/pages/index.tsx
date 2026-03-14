@@ -8,7 +8,7 @@ export default function Dashboard() {
   const [time, setTime] = useState('');
 
   useEffect(() => {
-    const updateTime = () => setTime(new Date().toISOString());
+    const updateTime = () => setTime(new Date().toLocaleString());
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
@@ -18,47 +18,56 @@ export default function Dashboard() {
     <div className="container">
       <header className="header">
         <div>
-          <h1>AEGIS-X [ROOT]</h1>
-          <div style={{ fontSize: '0.7rem', color: 'var(--term-dim)', marginTop: '4px' }}>
-            LOCAL_AI: ONLINE // OLLAMA: ACTIVE // NET: SECURE
-          </div>
+          <h1>Aegis-X Industrial Safety Management</h1>
         </div>
-        <div className="status-indicator">SYS_OPT_NOMINAL</div>
+        <div className="status-indicator">
+          <div className="status-dot"></div>
+          System Online
+        </div>
       </header>
       
       <main className="main-content">
         <section className="panel vision-section">
-          <div className="panel-title">STREAM_01: VISION_EDGE</div>
-          <div className="panel-content">
+          <div className="panel-header">
+            <span>Live Vision Feed</span>
+            <span className="badge neutral">Camera 01: Sorting Line A</span>
+          </div>
+          <div className="panel-content" style={{ padding: 0 }}>
             <LiveStream />
           </div>
         </section>
         
         <section className="panel">
-          <div className="panel-title">COMM_LINK: VOICE_OPS</div>
+          <div className="panel-header">
+            <span>Voice Dispatch Console</span>
+            <span className="badge success">Active</span>
+          </div>
           <div className="panel-content">
             <VoiceInterface />
           </div>
         </section>
 
         <section className="panel">
-          <div className="panel-title">MEM_SYS: NEO4J_GRAPH</div>
+          <div className="panel-header">
+            <span>Active Safety Workflow</span>
+          </div>
           <div className="panel-content">
             <GraphVisualizer />
           </div>
         </section>
       </main>
 
-      {/* Node Status takes full width at bottom if we want, or keep it in a modal/drawer. Let's add it below main-content */}
-      <section className="panel" style={{ marginTop: '1rem', height: '150px' }}>
-        <div className="panel-title">SYS_MONITOR: NODE_FLEET</div>
-        <div className="panel-content" style={{ overflowY: 'auto' }}>
+      <section className="panel" style={{ margin: '0 1.5rem 1.5rem 1.5rem', height: 'auto', minHeight: '160px' }}>
+        <div className="panel-header">
+          <span>Edge Node Telemetry</span>
+        </div>
+        <div className="panel-content" style={{ padding: 0 }}>
           <NodeStatus />
         </div>
       </section>
       
       <footer className="footer">
-        <div>(C) 2026 AEGIS-X INDUSTRIAL SAFETY PROTOCOL</div>
+        <div>&copy; 2026 Aegis-X Inc. All Rights Reserved.</div>
         <div>{time}</div>
       </footer>
     </div>
