@@ -114,9 +114,9 @@ export const VoiceInterface: React.FC = () => {
         .sender {
           font-weight: 600;
         }
-        .user .sender { color: #0052cc; }
-        .agent .sender { color: #00875a; }
-        .system .message-content { color: #5e6c84; font-style: italic; background: transparent; border: none; box-shadow: none; padding: 0;}
+        .user .sender { color: var(--primary-color); }
+        .agent .sender { color: var(--success-color); }
+        .system .message-content { color: #6d6a61; font-style: italic; background: transparent; border: none; box-shadow: none; padding: 0;}
         .system { background: transparent; border: none; box-shadow: none; padding: 0;}
         
         .feedback-wrapper {

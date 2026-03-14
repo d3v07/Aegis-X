@@ -41,19 +41,19 @@ export const LiveStream: React.FC = () => {
       const isHelmet = det.name.includes('Helmet');
       
       // Clean enterprise bounding boxes
-      ctx.strokeStyle = isHelmet ? '#00875a' : '#0052cc';
+      ctx.strokeStyle = isHelmet ? '#0a6b49' : '#c74634';
       ctx.lineWidth = 2;
       ctx.strokeRect(x1, y1, w, h);
 
       // Label background
-      ctx.fillStyle = isHelmet ? '#00875a' : '#0052cc';
+      ctx.fillStyle = isHelmet ? '#0a6b49' : '#c74634';
       const textWidth = ctx.measureText(`${det.name} ${(det.confidence * 100).toFixed(0)}%`).width;
-      ctx.fillRect(x1, y1 - 20, textWidth + 80, 20);
+      ctx.fillRect(x1, y1 - 24, textWidth + 12, 24);
       
       // Label text
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px -apple-system, sans-serif';
-      ctx.fillText(`${det.name} - ${(det.confidence * 100).toFixed(0)}%`, x1 + 6, y1 - 6);
+      ctx.font = '500 12px "Inter", -apple-system, sans-serif';
+      ctx.fillText(`${det.name} ${(det.confidence * 100).toFixed(0)}%`, x1 + 6, y1 - 8);
     });
   };
 
@@ -74,7 +74,7 @@ export const LiveStream: React.FC = () => {
           position: relative;
           width: 100%;
           height: 100%;
-          background: #ebecf0;
+          background: #f3f2ee;
           overflow: hidden;
         }
         .video-feed {
