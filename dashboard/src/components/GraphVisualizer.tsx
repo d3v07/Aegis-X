@@ -23,11 +23,11 @@ export const GraphVisualizer: React.FC = () => {
   }, []);
 
   const nodes: Node[] = [
-    { id: 'ROOT', label: 'PROC_START', x: 50, y: 150 },
-    { id: '1', label: 'ID_MAT', x: 200, y: 50 },
-    { id: '2', label: 'CHK_COMPAT', x: 350, y: 50 },
-    { id: '3', label: 'SEL_BIN', x: 500, y: 150 },
-    { id: 'ERR', label: 'HALT_LOTO', x: 200, y: 250 },
+    { id: 'ROOT', label: 'Start Protocol', x: 80, y: 150 },
+    { id: '1', label: 'Identify Material', x: 250, y: 50 },
+    { id: '2', label: 'Check Compatibility', x: 450, y: 50 },
+    { id: '3', label: 'Select Container', x: 650, y: 150 },
+    { id: 'ERR', label: 'Halt & LOTO', x: 250, y: 250 },
   ];
 
   const edges: Edge[] = [
@@ -39,16 +39,16 @@ export const GraphVisualizer: React.FC = () => {
 
   return (
     <div className="graph-container">
-      <svg width="100%" height="300" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet">
+      <svg width="100%" height="300" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet">
         <defs>
           <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="var(--term-dim)" />
+            <polygon points="0 0, 8 3, 0 6" fill="#c1c7d0" />
           </marker>
           <marker id="arrowhead-active" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="var(--term-fg)" />
+            <polygon points="0 0, 8 3, 0 6" fill="var(--primary-color)" />
           </marker>
           <marker id="arrowhead-err" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" fill="var(--term-err)" />
+            <polygon points="0 0, 8 3, 0 6" fill="var(--danger-color)" />
           </marker>
         </defs>
         
@@ -63,9 +63,9 @@ export const GraphVisualizer: React.FC = () => {
               key={i} 
               x1={from.x} y1={from.y} 
               x2={to.x} y2={to.y} 
-              stroke={isErr ? 'var(--term-err)' : isActive ? 'var(--term-fg)' : 'var(--term-dim)'} 
-              strokeWidth={isActive || isErr ? "2" : "1"} 
-              strokeDasharray={isErr ? "4,4" : "none"}
+              stroke={isErr ? 'var(--danger-color)' : isActive ? 'var(--primary-color)' : '#c1c7d0'} 
+              strokeWidth={isActive || isErr ? "2.5" : "1.5"} 
+              strokeDasharray={isErr ? "6,4" : "none"}
               markerEnd={`url(#arrowhead${isErr ? '-err' : isActive ? '-active' : ''})`} 
             />
           );
@@ -77,40 +77,47 @@ export const GraphVisualizer: React.FC = () => {
           return (
             <g key={node.id}>
               <rect 
-                x={node.x - 45} 
-                y={node.y - 15} 
-                width="90" 
-                height="30" 
-                fill={isErr ? 'rgba(255, 0, 51, 0.2)' : isRoot ? 'rgba(51, 255, 0, 0.2)' : 'var(--term-bg)'} 
-                stroke={isErr ? 'var(--term-err)' : 'var(--term-fg)'} 
-                strokeWidth="1" 
+                x={node.x - 70} 
+                y={node.y - 20} 
+                width="140" 
+                height="40" 
+                rx="20"
+                fill={isErr ? '#ffebe6' : isRoot ? '#e3fcef' : '#ffffff'} 
+                stroke={isErr ? 'var(--danger-color)' : isRoot ? 'var(--success-color)' : 'var(--border-color)'} 
+                strokeWidth="2" 
+                filter="url(#shadow)"
               />
               <text 
                 x={node.x} y={node.y} 
                 textAnchor="middle" 
-                dy=".3em" 
-                fill={isErr ? 'var(--term-err)' : 'var(--term-fg)'} 
-                fontSize="10"
+                dy=".35em" 
+                fill={isErr ? 'var(--danger-color)' : isRoot ? 'var(--success-color)' : 'var(--text-color)'} 
+                fontSize="12"
                 fontFamily="inherit"
-                fontWeight="bold"
+                fontWeight="600"
               >
                 {node.label}
               </text>
             </g>
           );
         })}
+        
+        <defs>
+          <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.05" />
+          </filter>
+        </defs>
       </svg>
 
       <style jsx>{`
         .graph-container {
           width: 100%;
           height: 100%;
-          background: #000;
+          background: #fafbfc;
           display: flex;
           justify-content: center;
           align-items: center;
-          border: 1px solid var(--term-dim);
-          overflow: hidden;
+          border-radius: 4px;
         }
       `}</style>
     </div>
