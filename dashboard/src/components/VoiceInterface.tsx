@@ -4,6 +4,7 @@ import { FeedbackControl } from './FeedbackControl';
 interface Message {
   role: 'user' | 'agent' | 'system';
   text: string;
+  time: string;
   queryContext?: string;
 }
 
@@ -18,29 +19,36 @@ export const VoiceInterface: React.FC = () => {
     }
   }, [messages]);
 
+  const getTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
   const toggleListening = () => {
     setIsListening(!isListening);
-    if (!isListening) {
-      setMessages(prev => [...prev, { role: 'system', text: '> TX_OPEN: AWAITING_INPUT...' }]);
-    } else {
-      setMessages(prev => [...prev, { role: 'system', text: '> TX_CLOSED.' }]);
-    }
+    setMessages(prev => [
+      ...prev, 
+      { 
+        role: 'system', 
+        text: isListening ? 'Microphone muted.' : 'Microphone active. Awaiting voice input...', 
+        time: getTime() 
+      }
+    ]);
   };
 
   const receiveTranscript = (text: string) => {
-    setMessages(prev => [...prev, { role: 'agent', text, queryContext: 'simulate' }]);
+    setMessages(prev => [...prev, { role: 'agent', text, time: getTime(), queryContext: 'simulate' }]);
   };
 
   return (
     <div className="voice-interface">
       <div className="transcript-area" ref={scrollRef}>
         <div className="message system">
-          <span className="text">INIT_HANDSHAKE: OK. SECURE_CHANNEL_ESTABLISHED.</span>
+          <span className="time">{getTime()}</span>
+          <span className="text">Connected to Aegis-X Dispatch.</span>
         </div>
         {messages.map((msg, i) => (
-          <div key={i} className={`message-container ${msg.role}`}>
-            <div className="message">
-              <span className="role">[{msg.role === 'user' ? 'OP' : msg.role === 'agent' ? 'AI' : 'SYS'}]: </span>
+          <div key={i} className={`message-row ${msg.role}`}>
+            <div className="message-content">
+              <span className="time">{msg.time}</span>
+              <span className="sender">{msg.role === 'user' ? 'Operator' : msg.role === 'agent' ? 'AI Assistant' : 'System'}:</span>
               <span className="text">{msg.text}</span>
             </div>
             {msg.role === 'agent' && (
@@ -54,13 +62,14 @@ export const VoiceInterface: React.FC = () => {
       
       <div className="controls">
         <button 
-          className={`term-btn ${isListening ? 'recording' : ''}`}
+          className="btn"
           onClick={toggleListening}
+          style={{ backgroundColor: isListening ? 'var(--danger-color)' : 'var(--primary-color)' }}
         >
-          {isListening ? '[ STOP_TX ]' : '[ START_TX ]'}
+          {isListening ? 'Stop Recording' : 'Start Recording'}
         </button>
-        <button className="term-btn alert" onClick={() => receiveTranscript("WARN: HAZARD_DETECTED_OVERRIDE")}>
-          [ INJECT_HAZARD ]
+        <button className="btn btn-danger" onClick={() => receiveTranscript("Safety Alert: Worker in Zone B is missing a hardhat. Commencing shutdown protocol.")}>
+          Simulate Hazard Alert
         </button>
       </div>
 
@@ -69,71 +78,55 @@ export const VoiceInterface: React.FC = () => {
           display: flex;
           flex-direction: column;
           height: 100%;
-          gap: 0.5rem;
+          gap: 1rem;
         }
         .transcript-area {
           flex: 1;
-          background: rgba(0,0,0,0.5);
-          border: 1px solid var(--term-dim);
-          padding: 0.5rem;
+          background: #fafbfc;
+          border: 1px solid var(--border-color);
+          border-radius: 4px;
+          padding: 1rem;
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 0.5rem;
-          font-size: 0.85rem;
+          gap: 0.75rem;
         }
-        .message-container {
+        .message-row {
           display: flex;
           flex-direction: column;
+          background: white;
+          padding: 0.5rem 0.75rem;
+          border-radius: 4px;
+          border: 1px solid var(--border-color);
+          box-shadow: 0 1px 2px rgba(0,0,0,0.02);
         }
-        .message {
+        .message-content {
           display: flex;
           gap: 0.5rem;
+          align-items: baseline;
+          font-size: 0.9rem;
         }
-        .role { font-weight: bold; opacity: 0.8; }
-        .user .role { color: var(--term-warn); }
-        .agent .role { color: var(--term-fg); }
-        .system { color: var(--term-dim); font-style: italic; }
+        .time {
+          font-size: 0.75rem;
+          color: #7a869a;
+          min-width: 65px;
+        }
+        .sender {
+          font-weight: 600;
+        }
+        .user .sender { color: #0052cc; }
+        .agent .sender { color: #00875a; }
+        .system .message-content { color: #5e6c84; font-style: italic; background: transparent; border: none; box-shadow: none; padding: 0;}
+        .system { background: transparent; border: none; box-shadow: none; padding: 0;}
         
         .feedback-wrapper {
-          padding-left: 3rem;
-          margin-top: 0.2rem;
+          padding-left: 75px;
+          margin-top: 0.5rem;
         }
 
         .controls {
           display: flex;
-          gap: 0.5rem;
-        }
-        .term-btn {
-          flex: 1;
-          padding: 0.25rem;
-          background: transparent;
-          color: var(--term-fg);
-          border: 1px solid var(--term-dim);
-          font-family: inherit;
-          cursor: pointer;
-          font-weight: bold;
-          transition: all 0.2s;
-        }
-        .term-btn:hover {
-          background: var(--term-dim);
-          color: var(--term-bg);
-        }
-        .term-btn.recording { 
-          color: var(--term-warn);
-          border-color: var(--term-warn);
-          animation: blink 1s infinite;
-        }
-        .term-btn.alert {
-          color: var(--term-err);
-          border-color: var(--term-err);
-        }
-        .term-btn.alert:hover {
-          background: var(--term-err);
-          color: var(--term-bg);
-        }
-        @keyframes blink {
-          50% { opacity: 0.5; }
+          gap: 0.75rem;
         }
       `}</style>
     </div>
