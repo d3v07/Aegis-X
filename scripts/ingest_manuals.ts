@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import pdf from 'pdf-parse';
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
-import { OpenAIEmbeddings } from "@langchain/openai";
+import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 import { OllamaEmbeddings } from "@langchain/ollama";
 import { Pinecone } from '@pinecone-database/pinecone';
 
@@ -17,7 +17,7 @@ async function ingestManuals(directory: string) {
       model: process.env.OLLAMA_EMBEDDING_MODEL || "nomic-embed-text",
     });
   } else {
-    embeddings = new OpenAIEmbeddings({ openAIApiKey: process.env.OPENAI_API_KEY });
+    embeddings = new GoogleGenerativeAIEmbeddings({ apiKey: process.env.GEMINI_API_KEY });
   }
 
   const files = fs.readdirSync(directory).filter(f => f.endsWith('.pdf'));

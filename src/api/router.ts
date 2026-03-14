@@ -1,10 +1,10 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatOllama } from "@langchain/ollama";
 import { PromptTemplate } from "@langchain/core/prompts";
 import { ChatRequest, ChatResponse, ModelProvider } from './models';
 
 export class APIRouter {
-  private classifier?: ChatOpenAI | ChatOllama;
+  private classifier?: ChatGoogleGenerativeAI | ChatOllama;
 
   constructor() {
     if (process.env.OLLAMA_BASE_URL) {
@@ -13,11 +13,11 @@ export class APIRouter {
         model: process.env.OLLAMA_MODEL || "llama3",
         temperature: 0,
       });
-    } else if (process.env.OPENAI_API_KEY) {
-      this.classifier = new ChatOpenAI({
-        modelName: "gpt-4o-mini",
+    } else if (process.env.GEMINI_API_KEY) {
+      this.classifier = new ChatGoogleGenerativeAI({
+        model: "gemini-2.5-flash",
         temperature: 0,
-        openAIApiKey: process.env.OPENAI_API_KEY
+        apiKey: process.env.GEMINI_API_KEY
       });
     }
   }

@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatOllama } from "@langchain/ollama";
 import { PromptTemplate } from "@langchain/core/prompts";
 
@@ -8,7 +8,7 @@ export interface Diagnosis {
 }
 
 export class DiagnosticAgent {
-  private llm: ChatOpenAI | ChatOllama;
+  private llm: ChatGoogleGenerativeAI | ChatOllama;
 
   constructor() {
     if (process.env.OLLAMA_BASE_URL) {
@@ -18,17 +18,17 @@ export class DiagnosticAgent {
         temperature: 0,
       });
     } else {
-      this.llm = new ChatOpenAI({
-        modelName: "gpt-4o-mini",
+      this.llm = new ChatGoogleGenerativeAI({
+        model: "gemini-2.5-flash",
         temperature: 0,
-        openAIApiKey: process.env.OPENAI_API_KEY || 'mock_key_for_tests'
+        apiKey: process.env.GEMINI_API_KEY || 'mock_key_for_tests'
       });
     }
   }
 
   async analyze(findings: string): Promise<Diagnosis> {
     // If we're just running tests without a real key or local ollama, use a fallback
-    if (!process.env.OLLAMA_BASE_URL && (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'your_openai_api_key_here')) {
+    if (!process.env.OLLAMA_BASE_URL && (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'your_gemini_api_key_here')) {
       if (findings.includes('open') && findings.includes('close')) {
         return {
           severity: 'high',

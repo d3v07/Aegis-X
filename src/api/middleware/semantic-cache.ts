@@ -1,12 +1,12 @@
 import { Pinecone } from '@pinecone-database/pinecone';
-import { OpenAIEmbeddings } from "@langchain/openai";
+import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 import { OllamaEmbeddings } from "@langchain/ollama";
 
 export class SemanticCache {
   private threshold: number;
   private cache: Map<string, { vector: number[]; response: string }>;
   private pinecone?: Pinecone;
-  private embeddings?: OpenAIEmbeddings | OllamaEmbeddings;
+  private embeddings?: GoogleGenerativeAIEmbeddings | OllamaEmbeddings;
 
   constructor(threshold: number = 0.85) {
     this.threshold = threshold;
@@ -17,9 +17,9 @@ export class SemanticCache {
         baseUrl: process.env.OLLAMA_BASE_URL,
         model: process.env.OLLAMA_EMBEDDING_MODEL || "nomic-embed-text",
       });
-    } else if (process.env.OPENAI_API_KEY) {
-      this.embeddings = new OpenAIEmbeddings({
-        openAIApiKey: process.env.OPENAI_API_KEY
+    } else if (process.env.GEMINI_API_KEY) {
+      this.embeddings = new GoogleGenerativeAIEmbeddings({
+        apiKey: process.env.GEMINI_API_KEY
       });
     }
 
