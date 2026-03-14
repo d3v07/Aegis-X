@@ -1,12 +1,19 @@
 import { ChatOpenAI } from "@langchain/openai";
+import { ChatOllama } from "@langchain/ollama";
 import { PromptTemplate } from "@langchain/core/prompts";
 import { ChatRequest, ChatResponse, ModelProvider } from './models';
 
 export class APIRouter {
-  private classifier?: ChatOpenAI;
+  private classifier?: ChatOpenAI | ChatOllama;
 
   constructor() {
-    if (process.env.OPENAI_API_KEY) {
+    if (process.env.OLLAMA_BASE_URL) {
+      this.classifier = new ChatOllama({
+        baseUrl: process.env.OLLAMA_BASE_URL,
+        model: process.env.OLLAMA_MODEL || "llama3",
+        temperature: 0,
+      });
+    } else if (process.env.OPENAI_API_KEY) {
       this.classifier = new ChatOpenAI({
         modelName: "gpt-4o-mini",
         temperature: 0,
