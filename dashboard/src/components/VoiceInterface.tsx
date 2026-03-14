@@ -10,8 +10,6 @@ interface Message {
 export const VoiceInterface: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isListening, setIsListening] = useState(false);
-  const [status, setStatus] = useState('Idle');
-  const [lastQuery, setLastQuery] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -22,33 +20,33 @@ export const VoiceInterface: React.FC = () => {
 
   const toggleListening = () => {
     setIsListening(!isListening);
-    setStatus(!isListening ? 'Listening...' : 'Idle');
     if (!isListening) {
-      setMessages(prev => [...prev, { role: 'system', text: 'Mic enabled. Start speaking.' }]);
+      setMessages(prev => [...prev, { role: 'system', text: '> TX_OPEN: AWAITING_INPUT...' }]);
+    } else {
+      setMessages(prev => [...prev, { role: 'system', text: '> TX_CLOSED.' }]);
     }
   };
 
-  // Mock function to simulate receiving a transcript from the server
   const receiveTranscript = (text: string) => {
-    setMessages(prev => [...prev, { role: 'agent', text, queryContext: lastQuery }]);
+    setMessages(prev => [...prev, { role: 'agent', text, queryContext: 'simulate' }]);
   };
 
   return (
     <div className="voice-interface">
-      <div className="voice-status">
-        <span className={`indicator ${isListening ? 'active' : ''}`}></span>
-        <span>Status: {status}</span>
-      </div>
-      
       <div className="transcript-area" ref={scrollRef}>
+        <div className="message system">
+          <span className="text">INIT_HANDSHAKE: OK. SECURE_CHANNEL_ESTABLISHED.</span>
+        </div>
         {messages.map((msg, i) => (
           <div key={i} className={`message-container ${msg.role}`}>
             <div className="message">
-              <span className="role">{msg.role.toUpperCase()}:</span>
+              <span className="role">[{msg.role === 'user' ? 'OP' : msg.role === 'agent' ? 'AI' : 'SYS'}]: </span>
               <span className="text">{msg.text}</span>
             </div>
             {msg.role === 'agent' && (
-              <FeedbackControl query={msg.queryContext || 'unknown'} response={msg.text} />
+              <div className="feedback-wrapper">
+                <FeedbackControl query={msg.queryContext || 'unknown'} response={msg.text} />
+              </div>
             )}
           </div>
         ))}
@@ -56,16 +54,13 @@ export const VoiceInterface: React.FC = () => {
       
       <div className="controls">
         <button 
-          className={`mic-button ${isListening ? 'recording' : ''}`}
-          onClick={() => {
-            setLastQuery('What is the pressure?');
-            toggleListening();
-          }}
+          className={`term-btn ${isListening ? 'recording' : ''}`}
+          onClick={toggleListening}
         >
-          {isListening ? 'Stop Mic' : 'Start Mic'}
+          {isListening ? '[ STOP_TX ]' : '[ START_TX ]'}
         </button>
-        <button className="interrupt-button" onClick={() => receiveTranscript("INTERRUPT: Hazard detected!")}>
-          Test Interrupt
+        <button className="term-btn alert" onClick={() => receiveTranscript("WARN: HAZARD_DETECTED_OVERRIDE")}>
+          [ INJECT_HAZARD ]
         </button>
       </div>
 
@@ -74,41 +69,17 @@ export const VoiceInterface: React.FC = () => {
           display: flex;
           flex-direction: column;
           height: 100%;
-          width: 100%;
-          gap: 1rem;
-        }
-        .voice-status {
-          display: flex;
-          align-items: center;
           gap: 0.5rem;
-          font-size: 0.9rem;
-        }
-        .indicator {
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          background: #555;
-        }
-        .indicator.active {
-          background: var(--danger);
-          box-shadow: 0 0 8px var(--danger);
-          animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse {
-          0% { opacity: 1; }
-          50% { opacity: 0.4; }
-          100% { opacity: 1; }
         }
         .transcript-area {
           flex: 1;
-          background: #000;
-          border-radius: 4px;
-          padding: 1rem;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid var(--term-dim);
+          padding: 0.5rem;
           overflow-y: auto;
           display: flex;
           flex-direction: column;
-          gap: 1rem;
-          font-family: monospace;
+          gap: 0.5rem;
           font-size: 0.85rem;
         }
         .message-container {
@@ -119,26 +90,51 @@ export const VoiceInterface: React.FC = () => {
           display: flex;
           gap: 0.5rem;
         }
-        .role { font-weight: bold; opacity: 0.7; }
-        .user .role { color: var(--accent); }
-        .agent .role { color: var(--success); }
-        .system .role { color: #888; }
+        .role { font-weight: bold; opacity: 0.8; }
+        .user .role { color: var(--term-warn); }
+        .agent .role { color: var(--term-fg); }
+        .system { color: var(--term-dim); font-style: italic; }
+        
+        .feedback-wrapper {
+          padding-left: 3rem;
+          margin-top: 0.2rem;
+        }
+
         .controls {
           display: flex;
-          gap: 1rem;
+          gap: 0.5rem;
         }
-        button {
+        .term-btn {
           flex: 1;
-          padding: 0.75rem;
-          border: none;
-          border-radius: 4px;
+          padding: 0.25rem;
+          background: transparent;
+          color: var(--term-fg);
+          border: 1px solid var(--term-dim);
+          font-family: inherit;
           cursor: pointer;
           font-weight: bold;
-          transition: background 0.2s;
+          transition: all 0.2s;
         }
-        .mic-button { background: #333; color: white; }
-        .mic-button.recording { background: var(--danger); }
-        .interrupt-button { background: #444; color: white; }
+        .term-btn:hover {
+          background: var(--term-dim);
+          color: var(--term-bg);
+        }
+        .term-btn.recording { 
+          color: var(--term-warn);
+          border-color: var(--term-warn);
+          animation: blink 1s infinite;
+        }
+        .term-btn.alert {
+          color: var(--term-err);
+          border-color: var(--term-err);
+        }
+        .term-btn.alert:hover {
+          background: var(--term-err);
+          color: var(--term-bg);
+        }
+        @keyframes blink {
+          50% { opacity: 0.5; }
+        }
       `}</style>
     </div>
   );
