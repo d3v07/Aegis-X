@@ -81,8 +81,8 @@ export const GraphVisualizer: React.FC = () => {
                 y={node.y - 20} 
                 width="140" 
                 height="40" 
-                rx="20"
-                fill={isErr ? '#ffebe6' : isRoot ? '#e3fcef' : '#ffffff'} 
+                rx="4"
+                fill={isErr ? '#fdf5f3' : isRoot ? '#e6f3eb' : '#ffffff'} 
                 stroke={isErr ? 'var(--danger-color)' : isRoot ? 'var(--success-color)' : 'var(--border-color)'} 
                 strokeWidth="2" 
                 filter="url(#shadow)"
@@ -92,9 +92,9 @@ export const GraphVisualizer: React.FC = () => {
                 textAnchor="middle" 
                 dy=".35em" 
                 fill={isErr ? 'var(--danger-color)' : isRoot ? 'var(--success-color)' : 'var(--text-color)'} 
-                fontSize="12"
+                fontSize="13"
                 fontFamily="inherit"
-                fontWeight="600"
+                fontWeight="500"
               >
                 {node.label}
               </text>
