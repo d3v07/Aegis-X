@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-      - run: npm install
+      - run: npm install --legacy-peer-deps
       - name: Install Dashboard Dependencies
         run: cd dashboard && npm install
       - run: npx prisma generate
