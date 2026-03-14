@@ -1,21 +1,30 @@
 import { Pinecone } from '@pinecone-database/pinecone';
 import { OpenAIEmbeddings } from "@langchain/openai";
+import { OllamaEmbeddings } from "@langchain/ollama";
 
 export class SemanticCache {
   private threshold: number;
   private cache: Map<string, { vector: number[]; response: string }>;
   private pinecone?: Pinecone;
-  private embeddings?: OpenAIEmbeddings;
+  private embeddings?: OpenAIEmbeddings | OllamaEmbeddings;
 
   constructor(threshold: number = 0.85) {
     this.threshold = threshold;
     this.cache = new Map();
     
-    if (process.env.PINECONE_API_KEY) {
-      this.pinecone = new Pinecone({ apiKey: process.env.PINECONE_API_KEY });
+    if (process.env.OLLAMA_BASE_URL) {
+      this.embeddings = new OllamaEmbeddings({
+        baseUrl: process.env.OLLAMA_BASE_URL,
+        model: process.env.OLLAMA_EMBEDDING_MODEL || "nomic-embed-text",
+      });
+    } else if (process.env.OPENAI_API_KEY) {
       this.embeddings = new OpenAIEmbeddings({
         openAIApiKey: process.env.OPENAI_API_KEY
       });
+    }
+
+    if (process.env.PINECONE_API_KEY) {
+      this.pinecone = new Pinecone({ apiKey: process.env.PINECONE_API_KEY });
     }
   }
 
