@@ -1,4 +1,5 @@
 import { ChatOpenAI } from "@langchain/openai";
+import { ChatOllama } from "@langchain/ollama";
 import { PromptTemplate } from "@langchain/core/prompts";
 
 export interface Diagnosis {
@@ -7,19 +8,27 @@ export interface Diagnosis {
 }
 
 export class DiagnosticAgent {
-  private llm: ChatOpenAI;
+  private llm: ChatOpenAI | ChatOllama;
 
   constructor() {
-    this.llm = new ChatOpenAI({
-      modelName: "gpt-4o-mini",
-      temperature: 0,
-      openAIApiKey: process.env.OPENAI_API_KEY || 'mock_key_for_tests'
-    });
+    if (process.env.OLLAMA_BASE_URL) {
+      this.llm = new ChatOllama({
+        baseUrl: process.env.OLLAMA_BASE_URL,
+        model: process.env.OLLAMA_MODEL || "llama3",
+        temperature: 0,
+      });
+    } else {
+      this.llm = new ChatOpenAI({
+        modelName: "gpt-4o-mini",
+        temperature: 0,
+        openAIApiKey: process.env.OPENAI_API_KEY || 'mock_key_for_tests'
+      });
+    }
   }
 
   async analyze(findings: string): Promise<Diagnosis> {
-    // If we're just running tests without a real key, use a fallback
-    if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'your_openai_api_key_here') {
+    // If we're just running tests without a real key or local ollama, use a fallback
+    if (!process.env.OLLAMA_BASE_URL && (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'your_openai_api_key_here')) {
       if (findings.includes('open') && findings.includes('close')) {
         return {
           severity: 'high',

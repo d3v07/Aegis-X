@@ -70,7 +70,16 @@ services:
     environment:
       - PORT=8000
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: aegis_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
 volumes:
   postgres_data:
   redis_data:
   neo4j_data:
+  ollama_data:
