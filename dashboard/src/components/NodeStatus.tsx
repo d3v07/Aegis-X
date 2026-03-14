@@ -12,31 +12,35 @@ export const NodeStatus: React.FC = () => {
 
   useEffect(() => {
     const mockNodes: EdgeNode[] = [
-      { id: 'NODE_ALPHA_01', status: 'ONL', lastSeen: new Date().toISOString(), latency: 12 },
-      { id: 'NODE_BRAVO_04', status: 'ONL', lastSeen: new Date().toISOString(), latency: 15 },
-      { id: 'NODE_OMEGA_99', status: 'ERR', lastSeen: new Date(Date.now() - 3600000).toISOString(), latency: 0 },
+      { id: 'Node-East-01', status: 'Online', lastSeen: new Date().toISOString(), latency: 12 },
+      { id: 'Node-West-04', status: 'Online', lastSeen: new Date().toISOString(), latency: 15 },
+      { id: 'Node-South-99', status: 'Offline', lastSeen: new Date(Date.now() - 3600000).toISOString(), latency: 0 },
     ];
     setNodes(mockNodes);
   }, []);
 
   return (
     <div className="node-status">
-      <table className="term-table">
+      <table className="data-table">
         <thead>
           <tr>
-            <th>NODE_ID</th>
-            <th>STATUS</th>
-            <th>LAST_PING</th>
-            <th>LATENCY</th>
+            <th>Node Identifier</th>
+            <th>Status</th>
+            <th>Last Ping</th>
+            <th>Latency</th>
           </tr>
         </thead>
         <tbody>
           {nodes.map(node => (
-            <tr key={node.id} className={node.status === 'ERR' ? 'error-row' : ''}>
-              <td>{node.id}</td>
-              <td>[{node.status}]</td>
-              <td>{new Date(node.lastSeen).toISOString().split('T')[1].replace('Z', '')}</td>
-              <td>{node.latency}ms</td>
+            <tr key={node.id}>
+              <td style={{ fontWeight: 500 }}>{node.id}</td>
+              <td>
+                <span className={`badge ${node.status === 'Online' ? 'success' : 'danger'}`}>
+                  {node.status}
+                </span>
+              </td>
+              <td>{new Date(node.lastSeen).toLocaleTimeString()}</td>
+              <td>{node.status === 'Online' ? `${node.latency}ms` : '-'}</td>
             </tr>
           ))}
         </tbody>
@@ -46,23 +50,29 @@ export const NodeStatus: React.FC = () => {
         .node-status {
           width: 100%;
         }
-        .term-table {
+        .data-table {
           width: 100%;
           border-collapse: collapse;
-          font-size: 0.75rem;
+          font-size: 0.85rem;
         }
         th {
           text-align: left;
-          color: var(--term-dim);
-          border-bottom: 1px dashed var(--term-dim);
-          padding-bottom: 4px;
+          color: #5e6c84;
+          background-color: #fafbfc;
+          padding: 8px 12px;
+          border-bottom: 2px solid var(--border-color);
+          font-weight: 600;
         }
         td {
-          padding: 4px 0;
+          padding: 10px 12px;
+          border-bottom: 1px solid var(--border-color);
+          color: #172b4d;
         }
-        .error-row {
-          color: var(--term-err);
-          animation: blink 2s infinite;
+        tr:last-child td {
+          border-bottom: none;
+        }
+        tr:hover {
+          background-color: #f4f5f7;
         }
       `}</style>
     </div>
