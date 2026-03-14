@@ -3,12 +3,22 @@ import path from 'path';
 import pdf from 'pdf-parse';
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { OpenAIEmbeddings } from "@langchain/openai";
+import { OllamaEmbeddings } from "@langchain/ollama";
 import { Pinecone } from '@pinecone-database/pinecone';
 
 async function ingestManuals(directory: string) {
   const pc = new Pinecone({ apiKey: process.env.PINECONE_API_KEY! });
   const index = pc.Index(process.env.PINECONE_INDEX!);
-  const embeddings = new OpenAIEmbeddings({ openAIApiKey: process.env.OPENAI_API_KEY });
+  
+  let embeddings;
+  if (process.env.OLLAMA_BASE_URL) {
+    embeddings = new OllamaEmbeddings({
+      baseUrl: process.env.OLLAMA_BASE_URL,
+      model: process.env.OLLAMA_EMBEDDING_MODEL || "nomic-embed-text",
+    });
+  } else {
+    embeddings = new OpenAIEmbeddings({ openAIApiKey: process.env.OPENAI_API_KEY });
+  }
 
   const files = fs.readdirSync(directory).filter(f => f.endsWith('.pdf'));
 
